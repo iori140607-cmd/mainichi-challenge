@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#172554">
+  <title>毎日チャレンジ！！</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/icon-192.png">
+  <style>
+    :root { color-scheme: dark; --bg:#0b1228; --panel:#172554; --line:#33477b; --gold:#facc15; --mint:#6ee7b7; }
+    * { box-sizing:border-box }
+    body { margin:0; font-family:system-ui,-apple-system,"Noto Sans JP",sans-serif; background:radial-gradient(circle at top,#243b78,var(--bg) 55%); color:#f8fafc; min-height:100vh; padding:20px 14px 40px; }
+    main { max-width:620px; margin:auto }
+    header { text-align:center; padding:18px 8px 10px }
+    h1 { margin:0; font-size:clamp(1.8rem,7vw,2.7rem); text-shadow:0 3px 0 #1e3a8a }
+    .sub { color:#c7d2fe; margin:8px 0 0 }
+    .panel { background:linear-gradient(145deg,#1e3267,#111c3e); border:1px solid var(--line); border-radius:20px; padding:17px; margin:14px 0; box-shadow:0 12px 30px #0004 }
+    .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:9px; text-align:center }
+    .stat { background:#0b1735; border:1px solid #304574; border-radius:14px; padding:12px 5px }
+    .stat strong { display:block; color:var(--gold); font-size:1.3rem }
+    .stat span { color:#cbd5e1; font-size:.78rem }
+    h2 { font-size:1.15rem; margin:0 0 12px }
+    .quest { display:flex; align-items:center; gap:10px; background:#0b1735; border:1px solid #304574; padding:12px; border-radius:13px; margin:9px 0 }
+    .quest input { width:21px; height:21px; accent-color:#34d399; flex-shrink:0 }
+    .quest label { flex:1; line-height:1.4 }
+    .reward { color:var(--gold); font-size:.8rem; white-space:nowrap }
+    button { border:0; border-radius:13px; padding:12px 15px; font-weight:800; font-size:1rem; cursor:pointer; background:linear-gradient(135deg,#facc15,#fb923c); color:#1e293b; }
+    button.secondary { background:#334a7c; color:white; border:1px solid #536a9c }
+    button:disabled { opacity:.45; cursor:not-allowed }
+    .actions { display:flex; gap:9px; flex-wrap:wrap; margin-top:12px }
+    .actions button { flex:1 }
+    .note { color:#cbd5e1; font-size:.9rem; line-height:1.6 }
+    .message { color:var(--mint); min-height:1.4em; font-weight:700; margin-top:10px }
+    .shoprow { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 0; border-bottom:1px solid #33477b }
+    .shoprow:last-child { border:0 }
+    .small { font-size:.82rem; color:#cbd5e1 }
+    footer { text-align:center; color:#94a3b8; font-size:.78rem; margin-top:20px }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>🎮 毎日チャレンジ！！</h1>
+    <p class="sub">毎日、自分のペースでチャレンジしよう！</p>
+  </header>
+
+  <section class="panel stats" aria-label="ステータス">
+    <div class="stat"><strong id="money">0</strong><span>MONEY</span></div>
+    <div class="stat"><strong id="streak">0日</strong><span>連続ログイン</span></div>
+    <div class="stat"><strong id="level">1</strong><span>LEVEL</span></div>
+  </section>
+
+  <section class="panel">
+    <h2>📜 今日のクエスト</h2>
+    <p class="note">できそうなものに挑戦しよう。体調がよくない日は休んでOK！クエストを全部クリアしなくてもログインできるよ。</p>
+    <div id="quests"></div>
+    <div class="actions">
+      <button id="claim">クエスト報酬を受け取る</button>
+      <button class="secondary" id="login">ログインする！！</button>
+    </div>
+    <div class="message" id="message" role="status"></div>
+  </section>
+
+  <section class="panel">
+    <h2>🛒 ショップ</h2>
+    <div class="shoprow">
+      <div><strong>🎟️ スキップチケット</strong><div class="small">今日のクエスト1つをスキップできるよ（1日1枚まで）</div></div>
+      <button id="buy">200 MONEY</button>
+    </div>
+    <div class="shoprow">
+      <div><strong>🎟️ 所持チケット</strong><div class="small">未完了クエスト1つに使えるよ</div></div>
+      <strong id="tickets">0</strong>
+    </div>
+    <button class="secondary" id="use" style="width:100%;margin-top:10px">チケットを1枚使う</button>
+  </section>
+
+  <section class="panel">
+    <h2>🏆 ログインボーナス</h2>
+    <p class="note">連続ログイン日数に応じてボーナスが増えるよ。7日連続で「ログインマスター」！休む日があっても大丈夫。自分のペースで続けよう。</p>
+    <p id="bonus" class="note">次のログインボーナス：10 MONEY</p>
+    <p id="title" class="message"></p>
+  </section>
+
+  <footer>記録はこの端末のブラウザに保存されます。ブラウザのデータを消すと記録も消えることがあります。</footer>
+</main>
+<script>
+const QUESTS = [
+  "🥤 水やお茶を飲む",
+  "🚶 気分に合わせて少し歩く",
+  "🧘 体を気持ちよく動かす・のばす",
+  "🎨 好きなことをして気分転換する",
+  "🌙 夜はしっかり休む"
+];
+const KEY = "mainichiChallengePwa_v1";
+const today = () => new Date().toLocaleDateString("sv-SE");
+const fresh = () => ({money:0, streak:0, total:0, lastLogin:"", claimedDate:"", loginDate:"", quests:{}, tickets:0, ticketUsedDate:""});
+let state;
+try { state = {...fresh(), ...JSON.parse(localStorage.getItem(KEY) || "{}")}; } catch { state=fresh(); }
+function save(){ localStorage.setItem(KEY, JSON.stringify(state)); render(); }
+function say(t){ document.getElementById("message").textContent=t; }
+function bonusFor(day){ return [0,10,20,30,40,50,70,100][Math.min(day,7)] || 100; }
+function render(){
+  document.getElementById("money").textContent=state.money;
+  document.getElementById("streak").textContent=state.streak+"日";
+  document.getElementById("level").textContent=Math.max(1,Math.floor(state.total/3)+1);
+  document.getElementById("tickets").textContent=state.tickets;
+  document.getElementById("bonus").textContent="次のログインボーナス："+bonusFor(Math.min(state.streak+1,7))+" MONEY";
+  document.getElementById("title").textContent=state.streak>=7 ? "🏆 ログインマスター獲得！" : "";
+  const root=document.getElementById("quests"); root.innerHTML="";
+  QUESTS.forEach((q,i)=>{
+    const row=document.createElement("div"); row.className="quest";
+    const cb=document.createElement("input"); cb.type="checkbox"; cb.id="q"+i;
+    cb.checked=!!(state.quests[today()]||[])[i];
+    cb.disabled=state.claimedDate===today() || !!(state.quests[today()]||[])[i];
+    cb.addEventListener("change",()=>{ const a=state.quests[today()]||[]; a[i]=cb.checked; state.quests[today()]=a; save(); });
+    const label=document.createElement("label"); label.htmlFor=cb.id; label.textContent=q;
+    const reward=document.createElement("span"); reward.className="reward"; reward.textContent="+20 MONEY";
+    row.append(cb,label,reward); root.append(row);
+  });
+  document.getElementById("claim").disabled=state.claimedDate===today();
+  document.getElementById("buy").disabled=state.money<200;
+  document.getElementById("use").disabled=state.tickets<1 || state.ticketUsedDate===today() || state.claimedDate===today();
+  document.getElementById("login").disabled=state.loginDate===today();
+}
+document.getElementById("claim").addEventListener("click",()=>{
+  if(state.claimedDate===today()) return;
+  const done=(state.quests[today()]||[]).filter(Boolean).length;
+  if(!done){say("できたクエストがあればチェックしてね。今日は休むだけでも大丈夫！");return;}
+  state.money+=done*20; state.claimedDate=today(); say(done+"個クリア！ "+(done*20)+" MONEYを獲得！");
+  save();
+});
+document.getElementById("login").addEventListener("click",()=>{
+  if(state.loginDate===today()) return;
+  const now=new Date(); const yesterday=new Date(now); yesterday.setDate(now.getDate()-1);
+  const y=yesterday.toLocaleDateString("sv-SE");
+  state.streak=state.lastLogin===y ? state.streak+1 : 1;
+  state.total+=1; state.lastLogin=today(); state.loginDate=today();
+  const reward=bonusFor(state.streak); state.money+=reward;
+  say("ログイン成功！ "+reward+" MONEYゲット！");
+  save();
+});
+document.getElementById("buy").addEventListener("click",()=>{
+  if(state.money<200)return;
+  state.money-=200; state.tickets+=1; say("スキップチケットを買ったよ！");
+  save();
+});
+document.getElementById("use").addEventListener("click",()=>{
+  if(state.tickets<1 || state.ticketUsedDate===today() || state.claimedDate===today())return;
+  const a=state.quests[today()]||[]; const i=a.findIndex(v=>!v);
+  if(i<0){say("スキップできるクエストはないよ。");return;}
+  a[i]=true; state.quests[today()]=a; state.tickets--; state.ticketUsedDate=today();
+  say("クエストを1つスキップしたよ！");
+  save();
+});
+render();
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+}
+</script>
+</body>
+</html>
